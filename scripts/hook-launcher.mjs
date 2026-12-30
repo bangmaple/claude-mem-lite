@@ -44,6 +44,7 @@ import { dirname, join, isAbsolute } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { homedir } from 'node:os';
 import { createHash } from 'node:crypto';
+import { enableCompileCache } from 'node:module';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const INSTALL_DIR = join(__dirname, '..');
@@ -260,6 +261,9 @@ function pluginDisabled() {
 if (pluginDisabled()) process.exit(0);
 
 async function runEntry({ bustCache = false } = {}) {
+  // Every hook call is a new process: keep V8's compiled code beside the other runtime files.
+  // Node checks each entry against the source, and a failure only means no cache.
+  enableCompileCache?.(join(RUNTIME_DIR, 'compile-cache'));
   // Mirror direct invocation: process.argv[1] is the entry, [2..] are its args.
   process.argv = [process.argv[0], entryAbs, ...rest];
   // Node ESM caches resolution outcomes (success AND failure) by URL. On the
